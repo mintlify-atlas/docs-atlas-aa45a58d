@@ -1,0 +1,131 @@
+---
+title: "Pages and routes"
+description: "All Express routes defined in server.js, the EJS templates they render, and the template variables each one receives."
+---
+
+The frontend defines five routes in `server.js`. Two of them (`/` and `/propiedad/:id`) make async requests to the backend API and the ExchangeRate-API before rendering. The remaining three are static renders with no data fetching.
+
+## Route overview
+
+| Route | Template | Type | Description |
+|-------|----------|------|-------------|
+| `GET /` | `index.ejs` | Dynamic | Property listing — fetches all properties and computes USD prices |
+| `GET /propiedad/:id` | `propiedad.ejs` | Dynamic | Property detail — fetches a single property by ID |
+| `GET /sobre-nosotros` | `sobre-nosotros.ejs` | Static | About us page |
+| `GET /servicios` | `servicios.ejs` | Static | Services page |
+| `GET /contacto` | `contacto.ejs` | Contact page | Contact form page |
+
+---
+
+<AccordionGroup>
+  <Accordion title="GET / — Property listing">
+    **Template:** `views/index.ejs`
+
+    This route fetches the full property list from the backend, enriches each record with formatted prices, and passes the result to the template.
+
+    ### Backend call
+
+    ```
+    GET http://localhost:8080/propiedades/listar
+    ```
+
+    Returns an array of property objects. If this call fails, the server responds with HTTP 500.
+
+    ### Exchange rate fetch
+
+    After loading the property list, the route calls ExchangeRate-API to get the current ARS/USD rate. If this call fails, it logs a warning and continues — USD prices will be omitted from the rendered page rather than causing an error.
+
+    ### Data transformations
+
+    Each item in the `propiedades` array is mapped through the following transformations before being passed to the template:
+
+    | Field added | Type | Value |
+    |-------------|------|-------|
+    | `precioBase_formatted` | `string` | Base price formatted as an Argentine locale string with no decimal places, e.g. `"12.500.000"` |
+    | `precioUSD_formatted` | `string \| null` | USD equivalent formatted to two decimal places, e.g. `"12,500.00"`. `null` if the exchange rate was unavailable |
+
+    All original fields from the backend response are preserved via object spread.
+
+    ### Template variables
+
+    | Variable | Type | Description |
+    |----------|------|-------------|
+    | `propiedades` | `Array` | Enriched property objects (see transformations above) |
+
+    ### Template rendering
+
+    `index.ejs` iterates over `propiedades` and renders a Bootstrap 3 card grid. Each card shows:
+
+    - The first image from `propiedad.imagenes[0].urlImagen`, or `/images/fallback.jpg` if no images exist
+    - Property name and location (`barrio`, `municipio` from the `ubicacion` object)
+    - `ARS <precioBase_formatted>` and `USD <precioUSD_formatted>` (shows `USD -` when `precioUSD_formatted` is `null`)
+
+    Each card links to `/propiedad/:id`.
+
+    The navbar includes a province filter dropdown populated client-side by `public/js/filtros.js`.
+  </Accordion>
+
+  <Accordion title="GET /propiedad/:id — Property detail">
+    **Template:** `views/propiedad.ejs`
+
+    This route fetches a single property by its ID, applies several formatting steps, and renders the detail view.
+
+    ### Backend call
+
+    ```
+    GET http://localhost:8080/propiedades/buscar/:id
+    ```
+
+    Where `:id` is the path parameter from the URL. If the backend returns a response where `propiedad.id` is absent or the object is falsy, the route responds with HTTP 404. If the request itself throws, the route responds with HTTP 500.
+
+    ### Exchange rate fetch
+
+    The exchange rate is fetched independently per detail request (same endpoint as the listing route). Failure is caught and logged — the page still renders without a USD price.
+
+    ### Data transformations
+
+    | Variable | Type | Value |
+    |----------|------|-------|
+    | `fechaPublicacion` | `string` | `propiedad.fechaPublicacion` parsed as a `Date` and formatted with `toLocaleString('es-AR')`. Empty string if the field is absent. |
+    | `imagenPrincipal` | `string` | `propiedad.imagenes[0].urlImagen` if at least one image exists, otherwise `'/images/fallback.jpg'` |
+    | `precioBase_formatted` | `string` | Base price formatted with `toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })` |
+    | `precioUSD_formatted` | `string \| null` | USD price formatted to two decimal places, or `null` |
+
+    ### Template variables
+
+    | Variable | Type | Description |
+    |----------|------|-------------|
+    | `propiedad` | `Object` | Raw property object from the backend |
+    | `fechaPublicacion` | `string` | Formatted publication date in `es-AR` locale |
+    | `imagenPrincipal` | `string` | URL of the primary image, or fallback path |
+    | `precioBase_formatted` | `string` | ARS price as a locale-formatted string |
+    | `precioUSD_formatted` | `string \| null` | USD price as a locale-formatted string, or `null` |
+
+    ### Template rendering
+
+    `propiedad.ejs` renders a two-column Bootstrap 3 layout:
+
+    **Left column — images:**
+    - If `propiedad.imagenes` is non-empty, a Bootstrap 3 carousel (`#carouselPropiedad`) is rendered with one slide per image and navigation controls.
+    - Otherwise, the fallback image `/images/fallback.jpg` is shown.
+
+    **Right column — details:**
+    - Property name, description, type (`tipoPropiedad.nombre`), location (`barrio`, `municipio`, `provincia.nombre`), surface area in m², number of rooms, and the formatted publication date.
+    - `ARS <precioBase_formatted>` is always shown. `USD <precioUSD_formatted>` is only shown when `precioUSD_formatted` is not `null`.
+
+    **Below the fold — contact form:**
+    - A client-side contact form (name, phone, email, message) handled by `public/js/propiedades.js` using EmailJS.
+  </Accordion>
+</AccordionGroup>
+
+## Static routes
+
+The three static routes simply call `res.render()` with no data:
+
+```js
+app.get('/sobre-nosotros', (req, res) => res.render('sobre-nosotros'));
+app.get('/servicios',      (req, res) => res.render('servicios'));
+app.get('/contacto',       (req, res) => res.render('contacto'));
+```
+
+These templates have no server-side variables injected and do not call the backend API.

@@ -1,0 +1,151 @@
+---
+title: "Architecture"
+description: "An overview of the EGI Inmobiliaria two-tier architecture: how the Spring Boot backend and the Express frontend are structured, how they communicate, and how data flows from the database to the browser."
+---
+
+EGI Inmobiliaria is built as two independent services that communicate over HTTP. The backend owns all data and business logic; the frontend is a thin rendering layer that calls the backend API and produces server-side HTML for the browser.
+
+## Components
+
+<CardGroup cols={2}>
+  <Card title="Spring Boot backend" icon="server">
+    A Java REST API running on port `8080`. Handles all persistence, domain logic, and data relationships. Built with Spring Data JPA and a MySQL database.
+  </Card>
+  <Card title="Express/EJS frontend" icon="display">
+    A Node.js server running on port `3000`. Fetches data from the backend via Axios on each request, performs currency conversion, and renders server-side HTML using EJS templates.
+  </Card>
+</CardGroup>
+
+## Backend architecture
+
+The backend follows the standard Spring layered architecture: HTTP controllers delegate to service classes, which call Spring Data JPA repositories, which execute queries against MySQL.
+
+```
+HTTP request (port 8080)
+        │
+        ▼
+   REST Controller
+        │
+        ▼
+     Service
+        │
+        ▼
+  JPA Repository
+        │
+        ▼
+      MySQL
+```
+
+### Controllers
+
+Each controller handles a distinct resource group and maps HTTP methods to service calls:
+
+| Controller | Base path | Responsibility |
+|---|---|---|
+| `PropiedadController` | `/propiedades` | CRUD for property listings |
+| `UbicacionController` | `/ubicaciones` | CRUD for locations (city/neighborhood) |
+| `ProvinciaController` | `/provincias` | CRUD for Argentine provinces |
+| `TipoPropiedadController` | `/tipopropiedades` | CRUD for property types (house, apartment, etc.) |
+| `ImpuestoProvincialController` | `/impuestos` | CRUD for provincial tax rates |
+| `ImagenPropiedadController` | `/imagenes` | CRUD for property image records |
+
+### Data model
+
+The entities and their relationships are:
+
+```
+Propiedad ──────────────┬──► Ubicacion ──► Provincia ──► ImpuestoProvincial
+                        │
+                        ├──► TipoPropiedad
+                        │
+                        └──► ImagenPropiedad (1:N)
+```
+
+- `Propiedad` is the central entity. It holds price, surface area, rooms, bathrooms, and description.
+- `Ubicacion` represents a specific address or area and belongs to a `Provincia`.
+- `Provincia` represents an Argentine province and is linked to one `ImpuestoProvincial` record that stores the tax rate.
+- `TipoPropiedad` classifies the property (e.g., casa, departamento, local).
+- `ImagenPropiedad` stores image URLs associated with a `Propiedad`. A single property can have multiple images (one-to-many relationship).
+
+## Frontend architecture
+
+The Express frontend is a server-side rendering layer. It does not maintain its own database — all data comes from the backend API via Axios HTTP calls made during request handling.
+
+```
+Browser request (port 3000)
+        │
+        ▼
+  Express Router
+        │
+        ├──► Axios call to backend API (port 8080)
+        │           │
+        │           ▼
+        │      JSON response
+        │
+        ├──► ExchangeRate-API call (ARS/USD rate)
+        │
+        ▼
+  EJS template render
+        │
+        ▼
+  HTML response to browser
+```
+
+### Routes
+
+| Route | Template | Description |
+|---|---|---|
+| `GET /` | `index.ejs` | Property listing page — fetches all properties from `/propiedades/listar` |
+| `GET /propiedad/:id` | `propiedad.ejs` | Property detail page — fetches a single property and its images |
+| `GET /sobre-nosotros` | `sobre-nosotros.ejs` | Static "About us" page |
+| `GET /servicios` | `servicios.ejs` | Static "Services" page |
+| `GET /contacto` | `contacto.ejs` | Static "Contact" page |
+
+## Currency conversion
+
+ARS/USD conversion happens entirely in the frontend at render time. When a user requests a property listing or detail page, the Express route handler:
+
+<Steps>
+  <Step title="Fetch the exchange rate">
+    The route handler calls the ExchangeRate-API endpoint using the `EXCHANGE_API_KEY` from the environment. It retrieves the current ARS to USD rate.
+  </Step>
+  <Step title="Fetch property data">
+    The route handler calls the backend API (e.g., `GET http://localhost:8080/propiedades/listar`) via Axios and receives property data including the price in ARS.
+  </Step>
+  <Step title="Compute converted prices">
+    The route applies the exchange rate to each property's ARS price to calculate the USD equivalent before passing the data to the EJS template.
+  </Step>
+  <Step title="Render the template">
+    The EJS template receives both the ARS price and the computed USD price and renders them side by side in the HTML response sent to the browser.
+  </Step>
+</Steps>
+
+<Note>
+  Prices are stored in whichever currency (`ARS` or `USD`) was set when the property was created. USD display values for ARS-priced properties are always computed at render time using the live exchange rate — they are never persisted.
+</Note>
+
+## Request flow: property listing page
+
+The following sequence shows the full path of a request to `GET http://localhost:3000/`:
+
+1. Browser sends `GET /` to the Express server on port `3000`.
+2. The Express router matches the `/` route handler.
+3. The handler calls ExchangeRate-API to fetch the current ARS/USD rate.
+4. The handler calls `GET http://localhost:8080/propiedades/listar` via Axios.
+5. The backend controller delegates to `PropiedadService`, which calls `PropiedadRepository`.
+6. `PropiedadRepository` executes a `SELECT` query against MySQL and returns a list of `Propiedad` entities with their associated `Ubicacion`, `Provincia`, `TipoPropiedad`, and `ImagenPropiedad` records.
+7. The backend serializes the result to JSON and returns it to the frontend.
+8. The Express handler applies the exchange rate to compute USD prices.
+9. The handler renders `index.ejs` with the property list and pricing data.
+10. The browser receives the final HTML page.
+
+## Ports reference
+
+| Service | Port | Configurable via |
+|---|---|---|
+| Spring Boot backend | `8080` | `server.port` in `application.properties` |
+| Express frontend | `3000` | `PORT` in `.env` |
+
+<Warning>
+  If you change the backend port, you must also update the Axios base URL in the frontend's route handlers so that the frontend continues to reach the correct backend address.
+</Warning>

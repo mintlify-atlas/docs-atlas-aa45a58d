@@ -1,0 +1,84 @@
+---
+title: "API overview"
+description: "Base URL, response format, error handling, and resource index for the EGI Inmobiliaria REST API."
+---
+
+## Base URL
+
+```
+http://localhost:8080
+```
+
+All endpoints are served from this base URL. No path prefix (e.g. `/api`) is added — resources are mounted directly at the root (e.g. `/propiedades/listar`).
+
+## Request and response format
+
+All endpoints accept and return JSON. Set the `Content-Type` header to `application/json` on every mutating request.
+
+```bash
+Content-Type: application/json
+```
+
+## Authentication
+
+No authentication is required in the current version. The Spring Security configuration is commented out in the source.
+
+<Warning>
+  This API is not protected. Do not expose it on a public network without adding authentication first.
+</Warning>
+
+## Resources
+
+<CardGroup cols={2}>
+  <Card title="Properties" href="/api/properties">
+    Create, read, update, and delete real-estate listings. Each property has a location, a type, a price, and an ordered set of images.
+  </Card>
+  <Card title="Locations" href="/api/locations">
+    Manage the `municipio` + `barrio` + `provincia` tuples that are referenced by properties.
+  </Card>
+  <Card title="Property types" href="/api/property-types">
+    A simple lookup table of property categories (e.g. house, apartment, office).
+  </Card>
+  <Card title="Provinces" href="/api/provinces">
+    Argentine provinces. Each province can have one associated tax record.
+  </Card>
+  <Card title="Provincial taxes" href="/api/taxes">
+    One-to-one tax rates tied to a province. The tax record shares its primary key with the province.
+  </Card>
+  <Card title="Property images" href="/api/images">
+    Image URLs with display-order metadata. Images belong to a property and are returned ordered by `orden ASC`.
+  </Card>
+</CardGroup>
+
+## Error responses
+
+Spring Boot returns a standard error envelope for all HTTP error statuses.
+
+| Field       | Type    | Description                                   |
+|-------------|---------|-----------------------------------------------|
+| `timestamp` | string  | ISO-8601 timestamp of when the error occurred |
+| `status`    | integer | HTTP status code                              |
+| `error`     | string  | Short HTTP status description                 |
+| `message`   | string  | Human-readable detail about the failure       |
+
+```json
+{
+  "timestamp": "2026-03-31T14:22:05.123+00:00",
+  "status": 404,
+  "error": "Not Found",
+  "message": "No value present"
+}
+```
+
+### Validation errors (400)
+
+When a required field is missing or fails a constraint (e.g. `@NotBlank`, `@Positive`, `@Min`), the server returns `400 Bad Request` with a validation-error body listing all constraint violations.
+
+```json
+{
+  "timestamp": "2026-03-31T14:25:10.456+00:00",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "El nombre de la propiedad es obligatorio"
+}
+```

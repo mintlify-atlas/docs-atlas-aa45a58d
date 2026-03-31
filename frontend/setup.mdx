@@ -1,0 +1,87 @@
+---
+title: "Frontend setup"
+description: "How to install and run the propiedades-app Express/EJS frontend locally."
+---
+
+The frontend lives in `propiedades-app/` and is a server-side rendered Express application using EJS templates. It fetches property data from the backend API and exchange rates from ExchangeRate-API, then renders the result.
+
+## Prerequisites
+
+- **Node.js 18+**
+- **npm** (bundled with Node.js)
+- The backend API running at `http://localhost:8080` (see the backend setup guide)
+
+## Dependencies
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `express` | `^5.1.0` | HTTP server and routing |
+| `ejs` | `^3.1.10` | Server-side HTML templating |
+| `axios` | `^1.12.2` | HTTP requests to the backend and ExchangeRate-API |
+| `dotenv` | `^17.2.3` | Loads environment variables from `.env` |
+
+## Environment variables
+
+Create a `.env` file in the `propiedades-app/` root before starting the server.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `EXCHANGE_API_KEY` | Yes | API key from [exchangerate-api.com](https://www.exchangerate-api.com) |
+| `PORT` | No | Port to listen on. Defaults to `3000` |
+
+```bash
+# propiedades-app/.env
+EXCHANGE_API_KEY=your_api_key_here
+PORT=3000
+```
+
+<Warning>
+  Never commit `.env` to version control. It contains your live API key. Add it to `.gitignore`.
+</Warning>
+
+## Setup steps
+
+<Warning>
+  The backend API must be running at `http://localhost:8080` **before** you start the frontend. All property data routes will fail with a 500 error if the backend is unreachable.
+</Warning>
+
+<Steps>
+  <Step title="Install dependencies">
+    From the `propiedades-app/` directory, install all Node.js packages:
+
+    ```bash
+    cd propiedades-app
+    npm install
+    ```
+  </Step>
+
+  <Step title="Create the .env file">
+    Create a `.env` file at `propiedades-app/.env` with your ExchangeRate-API key:
+
+    ```bash
+    EXCHANGE_API_KEY=your_api_key_here
+    ```
+
+    The `PORT` variable is optional. If omitted, the server defaults to port `3000`.
+  </Step>
+
+  <Step title="Start the server">
+    ```bash
+    npm start
+    ```
+
+    This runs `node server.js`. On success you will see:
+
+    ```
+    Servidor corriendo en http://localhost:3000
+    ```
+  </Step>
+
+  <Step title="Open the app">
+    Navigate to [http://localhost:3000](http://localhost:3000) in your browser. You should see the property listing page.
+  </Step>
+</Steps>
+
+## Static assets
+
+The `public/` directory is served at the root path. It contains stylesheets, client-side JavaScript, and images (including `/images/fallback.jpg` used when a property has no photos).

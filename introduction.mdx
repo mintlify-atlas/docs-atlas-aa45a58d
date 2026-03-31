@@ -1,0 +1,88 @@
+---
+title: "Introduction"
+description: "EGI Inmobiliaria is a full-stack Argentine real estate platform with a Spring Boot REST API backend and an Express/EJS frontend for browsing, listing, and managing properties."
+---
+
+EGI Inmobiliaria is a two-tier web application designed for the Argentine real estate market. The backend exposes a RESTful API built with Spring Boot, while the frontend renders server-side HTML pages using Express and EJS. The two services communicate over HTTP, with the frontend calling the backend API at runtime to retrieve and display property data.
+
+<Info>
+  This documentation is intended for developers who are deploying, extending, or integrating with the EGI Inmobiliaria platform. It assumes working knowledge of Java/Maven and Node.js.
+</Info>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Property listings" icon="house">
+    Browse and manage residential and commercial properties with full details: location, property type, price, surface area, rooms, and bathrooms.
+  </Card>
+  <Card title="Image galleries" icon="images">
+    Each property supports multiple associated images stored and served through the backend API via the `ImagenPropiedad` entity.
+  </Card>
+  <Card title="ARS/USD currency conversion" icon="money-bill-transfer">
+    The frontend integrates with ExchangeRate-API at render time to convert property prices between Argentine Pesos (ARS) and US Dollars (USD).
+  </Card>
+  <Card title="Full CRUD REST API" icon="database">
+    Complete create, read, update, and delete endpoints for properties, locations, provinces, property types, provincial taxes, and images.
+  </Card>
+  <Card title="Provincial tax management" icon="receipt">
+    Each Argentine province has a configurable `ImpuestoProvincial` (provincial tax rate) that is associated with property locations at query time.
+  </Card>
+  <Card title="MySQL persistence" icon="server">
+    All data is persisted in a MySQL database via Spring Data JPA. The schema is managed automatically by Hibernate on application startup.
+  </Card>
+</CardGroup>
+
+## Tech stack
+
+### Backend
+
+| Technology | Version | Role |
+|---|---|---|
+| Java | 17 | Runtime language |
+| Spring Boot | 3.5.6 | Application framework |
+| Spring Data JPA | (managed by Boot) | ORM and repository layer |
+| Hibernate | (managed by Boot) | JPA provider |
+| MySQL | 8+ | Relational database |
+| Lombok | (managed by Boot) | Boilerplate reduction |
+| Maven | 3.x | Build tool |
+
+### Frontend
+
+| Technology | Version | Role |
+|---|---|---|
+| Node.js | 18+ | Runtime |
+| Express | 5.x | HTTP server and router |
+| EJS | 3.x | Server-side HTML templating |
+| Axios | latest | HTTP client for backend calls |
+| ExchangeRate-API | — | Live currency conversion |
+
+## Ports
+
+| Service | Default port |
+|---|---|
+| Spring Boot backend | `8080` |
+| Express frontend | `3000` |
+
+<Note>
+  Both ports can be changed. The backend port is set in `application.properties` via `server.port`. The frontend port is read from the `PORT` environment variable in `.env`.
+</Note>
+
+## Who this is for
+
+EGI Inmobiliaria is built for developers who need to:
+
+- **Deploy** the platform locally or in a production environment.
+- **Extend** the API with new endpoints or entity types.
+- **Integrate** with the backend REST API from a custom frontend or third-party client.
+- **Customize** the EJS templates and Express routes to match a specific brand or workflow.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the backend and frontend running locally in minutes.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how the two tiers interact and how data flows through the system.
+  </Card>
+</CardGroup>

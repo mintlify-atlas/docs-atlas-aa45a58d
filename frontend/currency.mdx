@@ -1,0 +1,118 @@
+---
+title: "Currency conversion"
+description: "How the frontend fetches live ARS/USD exchange rates and formats dual-currency prices for property listings and detail pages."
+---
+
+The frontend displays property prices in both Argentine Pesos (ARS) and US Dollars (USD). Properties in the backend are stored with a `moneda` field that is either `ARS` or `USD`. For ARS-priced properties the frontend fetches a live exchange rate to compute the USD equivalent; for USD-priced properties it formats the price directly.
+
+## Exchange rate API
+
+The frontend uses [ExchangeRate-API v6](https://www.exchangerate-api.com) to retrieve the current USD → ARS conversion rate.
+
+**Endpoint:**
+```
+GET https://v6.exchangerate-api.com/v6/{EXCHANGE_API_KEY}/latest/USD
+```
+
+The API key is read from the `EXCHANGE_API_KEY` environment variable (set in `.env`). The response contains a `conversion_rates` object; the frontend reads `conversion_rates.ARS` to get the number of Argentine Pesos per 1 US Dollar.
+
+### Getting an API key
+
+1. Register for a free account at [exchangerate-api.com](https://www.exchangerate-api.com).
+2. Copy the API key from your dashboard.
+3. Add it to `propiedades-app/.env`:
+
+```bash
+EXCHANGE_API_KEY=your_api_key_here
+```
+
+The free plan is sufficient for development. It provides 1,500 requests per month with daily rate updates.
+
+---
+
+## Conversion logic
+
+The `moneda` field on each property (the `Moneda` enum in the backend) has two possible values: `ARS` or `USD`. Conversion is handled differently depending on which currency the stored price is in.
+
+### From server.js
+
+This is the exact conversion logic used in both the listing route (`GET /`) and the detail route (`GET /propiedad/:id`):
+
+```js
+// Listing route — applied via .map() over the propiedades array
+const precioBase = Number(p.precioBase) || 0;
+
+let precioUSD_formatted = null;
+if (p.moneda === 'ARS' && rateARS) {
+  precioUSD_formatted = (precioBase / rateARS).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+} else if (p.moneda === 'USD') {
+  precioUSD_formatted = precioBase.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+```
+
+The base ARS price is always formatted with the Argentine locale helper:
+
+```js
+function formatARS(amount) {
+  return Number(amount).toLocaleString('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  });
+}
+```
+
+### Conversion rules
+
+| `moneda` value | `precioBase_formatted` | `precioUSD_formatted` |
+|----------------|------------------------|----------------------|
+| `ARS` | `precioBase` formatted as ARS | `precioBase / rateARS` formatted as USD |
+| `USD` | `precioBase` formatted with `es-AR` locale (no conversion — same number) | `precioBase` formatted as USD (no conversion needed) |
+
+### Number formatting
+
+| Output field | Locale | Decimal places | Example |
+|---|---|---|---|
+| `precioBase_formatted` | `es-AR` | 0 | `"12.500.000"` |
+| `precioUSD_formatted` | `en-US` | 2 | `"12,500.00"` |
+
+Note that `es-AR` uses `.` as the thousands separator and `,` as the decimal separator — the opposite of `en-US`.
+
+---
+
+## Graceful degradation
+
+<Note>
+  If the ExchangeRate-API call fails for any reason (network error, invalid key, rate limit), `precioUSD_formatted` is set to `null` and the server continues rendering the page. The templates check for `null` before displaying the USD price, so users still see the full ARS price — they just won't see the USD equivalent until the exchange rate is available again.
+</Note>
+
+In `index.ejs`:
+
+```ejs
+<% if (propiedad.precioUSD_formatted) { %>
+  <span class="usd">USD <%= propiedad.precioUSD_formatted %></span>
+<% } else { %>
+  <span class="usd">USD -</span>
+<% } %>
+```
+
+In `propiedad.ejs`:
+
+```ejs
+<% if (precioUSD_formatted) { %>
+  <strong>Precio USD:</strong> <span class="usd">USD <%= precioUSD_formatted %></span>
+<% } %>
+```
+
+On the detail page, the USD line is omitted entirely when `precioUSD_formatted` is `null`. On the listing page, the USD column shows `USD -` as a placeholder so card layout is preserved.
+
+---
+
+## Exchange rate fetch per request
+
+The exchange rate is fetched fresh on every HTTP request — once per listing page load, and once per property detail page load. There is no caching layer. For production use, consider caching the rate in memory or using a short-lived cache to reduce external API calls and improve response times.

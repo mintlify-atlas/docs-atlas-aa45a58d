@@ -1,0 +1,316 @@
+---
+title: "Properties"
+description: "Endpoints for creating, reading, updating, and deleting real-estate listings."
+---
+
+Properties are the core resource of the EGI Inmobiliaria API. Each property references a `Ubicacion` (location) and a `TipoPropiedad` (property type), and owns an ordered list of `ImagenPropiedad` (images). The `fechaPublicacion` field is set automatically by the backend when the record is first persisted.
+
+---
+
+## List all properties
+
+<br />
+
+**`GET /propiedades/listar`**
+
+Returns all properties stored in the database.
+
+```bash
+curl http://localhost:8080/propiedades/listar
+```
+
+**Response `200 OK`**
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Casa en Palermo",
+    "descripcion": "Amplia casa con jardín en el barrio de Palermo.",
+    "precioBase": 250000.0,
+    "moneda": "USD",
+    "superficieM2": 180.0,
+    "ambientes": 4,
+    "fechaPublicacion": "2026-03-15T10:30:00",
+    "ubicacion": {
+      "id": 3,
+      "municipio": "Buenos Aires",
+      "barrio": "Palermo"
+    },
+    "tipoPropiedad": {
+      "id": 1,
+      "nombre": "Casa"
+    },
+    "imagenes": [
+      { "id": 10, "urlImagen": "https://cdn.example.com/img/casa1.jpg", "orden": 1 },
+      { "id": 11, "urlImagen": "https://cdn.example.com/img/casa2.jpg", "orden": 2 }
+    ]
+  }
+]
+```
+
+---
+
+## Get property by ID
+
+<br />
+
+**`GET /propiedades/buscar/{id}`**
+
+Returns a single property by its numeric ID.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the property to retrieve.
+</ParamField>
+
+```bash
+curl http://localhost:8080/propiedades/buscar/1
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 1,
+  "nombre": "Casa en Palermo",
+  "descripcion": "Amplia casa con jardín en el barrio de Palermo.",
+  "precioBase": 250000.0,
+  "moneda": "USD",
+  "superficieM2": 180.0,
+  "ambientes": 4,
+  "fechaPublicacion": "2026-03-15T10:30:00",
+  "ubicacion": { "id": 3, "municipio": "Buenos Aires", "barrio": "Palermo" },
+  "tipoPropiedad": { "id": 1, "nombre": "Casa" },
+  "imagenes": []
+}
+```
+
+---
+
+## Create a property
+
+<br />
+
+**`POST /propiedades/agregar`**
+
+Creates a new property. The `fechaPublicacion` is set automatically; do not include it in the request body.
+
+### Request body
+
+<ParamField body="nombre" type="string" required>
+  Display name of the property. Cannot be blank.
+</ParamField>
+
+<ParamField body="descripcion" type="string" required>
+  Full description of the property. Cannot be blank.
+</ParamField>
+
+<ParamField body="precioBase" type="number" required>
+  Base listing price. Must be a positive number.
+</ParamField>
+
+<ParamField body="moneda" type="string" required>
+  Currency for `precioBase`. Must be either `"ARS"` (Argentine peso) or `"USD"` (US dollar).
+</ParamField>
+
+<ParamField body="superficieM2" type="number" required>
+  Floor area in square metres. Must be positive.
+</ParamField>
+
+<ParamField body="ambientes" type="integer" required>
+  Number of rooms. Must be at least `1`.
+</ParamField>
+
+<ParamField body="ubicacion" type="object" required>
+  Location reference. Pass an object containing the `id` of an existing `Ubicacion`.
+</ParamField>
+
+<ParamField body="tipoPropiedad" type="object" required>
+  Property-type reference. Pass an object containing the `id` of an existing `TipoPropiedad`.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/propiedades/agregar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Departamento en Recoleta",
+    "descripcion": "Luminoso departamento de 2 ambientes en planta alta.",
+    "precioBase": 120000.0,
+    "moneda": "USD",
+    "superficieM2": 65.0,
+    "ambientes": 2,
+    "ubicacion": { "id": 5 },
+    "tipoPropiedad": { "id": 2 }
+  }'
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 7,
+  "nombre": "Departamento en Recoleta",
+  "descripcion": "Luminoso departamento de 2 ambientes en planta alta.",
+  "precioBase": 120000.0,
+  "moneda": "USD",
+  "superficieM2": 65.0,
+  "ambientes": 2,
+  "fechaPublicacion": "2026-03-31T09:15:42",
+  "ubicacion": { "id": 5, "municipio": "Buenos Aires", "barrio": "Recoleta" },
+  "tipoPropiedad": { "id": 2, "nombre": "Departamento" },
+  "imagenes": []
+}
+```
+
+### Response fields
+
+<ResponseField name="id" type="integer">
+  Auto-generated primary key.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Display name of the property.
+</ResponseField>
+
+<ResponseField name="descripcion" type="string">
+  Full description.
+</ResponseField>
+
+<ResponseField name="precioBase" type="number">
+  Base listing price.
+</ResponseField>
+
+<ResponseField name="moneda" type="string">
+  Currency enum value: `ARS` or `USD`.
+</ResponseField>
+
+<ResponseField name="superficieM2" type="number">
+  Floor area in square metres.
+</ResponseField>
+
+<ResponseField name="ambientes" type="integer">
+  Number of rooms.
+</ResponseField>
+
+<ResponseField name="fechaPublicacion" type="string">
+  ISO-8601 datetime set automatically on first persist. Not updatable.
+</ResponseField>
+
+<ResponseField name="ubicacion" type="object">
+  The associated location object.
+  <Expandable title="ubicacion fields">
+    <ResponseField name="id" type="integer">Location ID.</ResponseField>
+    <ResponseField name="municipio" type="string">Municipality name.</ResponseField>
+    <ResponseField name="barrio" type="string">Neighbourhood name.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="tipoPropiedad" type="object">
+  The associated property-type object.
+  <Expandable title="tipoPropiedad fields">
+    <ResponseField name="id" type="integer">Property-type ID.</ResponseField>
+    <ResponseField name="nombre" type="string">Property-type name.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="imagenes" type="array">
+  Ordered list of images belonging to this property. Sorted by `orden ASC`.
+  <Expandable title="image item fields">
+    <ResponseField name="id" type="integer">Image ID.</ResponseField>
+    <ResponseField name="urlImagen" type="string">Publicly accessible URL of the image.</ResponseField>
+    <ResponseField name="orden" type="integer">Display order index (ascending).</ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Add images to a property
+
+<br />
+
+**`POST /propiedades/{id}/imagenes/agregar`**
+
+Appends one or more images to an existing property. The property is identified by the path parameter. See the [Property images](/api/images) page for the full `ImagenPropiedad` reference.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the property that will own the images.
+</ParamField>
+
+### Request body
+
+An array of image objects.
+
+<ParamField body="[].urlImagen" type="string" required>
+  Publicly accessible URL of the image. Maximum 255 characters.
+</ParamField>
+
+<ParamField body="[].orden" type="integer">
+  Display order index. Images are returned sorted by this value ascending.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/propiedades/7/imagenes/agregar \
+  -H "Content-Type: application/json" \
+  -d '[
+    { "urlImagen": "https://cdn.example.com/img/depto-recoleta-1.jpg", "orden": 1 },
+    { "urlImagen": "https://cdn.example.com/img/depto-recoleta-2.jpg", "orden": 2 }
+  ]'
+```
+
+**Response `200 OK`** — the full updated property object, including the newly added images.
+
+---
+
+## Update a property
+
+<br />
+
+**`PUT /propiedades/modificar`**
+
+Updates an existing property. You must include the `id` of the property to update along with all fields — partial updates are not supported.
+
+<Note>
+  Include `"id"` in the request body to identify which property to update. Omitting it will cause the backend to attempt an insert instead of an update.
+</Note>
+
+```bash
+curl -X PUT http://localhost:8080/propiedades/modificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": 7,
+    "nombre": "Departamento en Recoleta - reformado",
+    "descripcion": "Luminoso departamento de 2 ambientes recién reformado.",
+    "precioBase": 135000.0,
+    "moneda": "USD",
+    "superficieM2": 65.0,
+    "ambientes": 2,
+    "ubicacion": { "id": 5 },
+    "tipoPropiedad": { "id": 2 }
+  }'
+```
+
+**Response `200 OK`** — the full updated property object.
+
+---
+
+## Delete a property
+
+<br />
+
+**`DELETE /propiedades/eliminar/{id}`**
+
+Permanently deletes a property and its associated images (cascade delete).
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the property to delete.
+</ParamField>
+
+<Warning>
+  Deletion is permanent and cascades to all child `ImagenPropiedad` records. This cannot be undone.
+</Warning>
+
+```bash
+curl -X DELETE http://localhost:8080/propiedades/eliminar/7
+```
+
+**Response `204 No Content`** — empty body on success.

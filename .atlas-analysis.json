@@ -1,0 +1,76 @@
+{
+  "projectType": "saas",
+  "projectName": "EGI Inmobiliaria",
+  "projectDescription": "A full-stack real estate platform with a Spring Boot REST API backend and an Express/EJS frontend for browsing, listing, and managing properties in Argentina.",
+  "theme": "almond",
+  "primaryColor": "#2563EB",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1E3A5F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "architecture"]
+          },
+          {
+            "group": "Backend",
+            "pages": ["backend/setup", "backend/database", "backend/configuration"]
+          },
+          {
+            "group": "Frontend",
+            "pages": ["frontend/setup", "frontend/pages", "frontend/currency"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api/overview"]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/properties",
+              "api/locations",
+              "api/property-types",
+              "api/provinces",
+              "api/taxes",
+              "api/images"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Property listing and detail pages with image galleries",
+    "CRUD REST API for properties, locations, provinces, property types, and images",
+    "Real-time ARS/USD currency conversion via ExchangeRate-API",
+    "Provincial tax (impuesto provincial) management per province",
+    "MySQL persistence with Spring Data JPA",
+    "EJS-rendered frontend with Express.js serving property pages"
+  ],
+  "publicApiSurface": [
+    "GET /propiedades/listar",
+    "GET /propiedades/buscar/{id}",
+    "POST /propiedades/agregar",
+    "PUT /propiedades/modificar",
+    "DELETE /propiedades/eliminar/{id}",
+    "POST /propiedades/{id}/imagenes/agregar",
+    "GET /ubicaciones/listar",
+    "POST /ubicaciones/agregar",
+    "GET /provincias/listar",
+    "POST /provincias/agregar",
+    "GET /tipopropiedades/listar",
+    "POST /tipopropiedades/agregar",
+    "GET /impuestos/listar",
+    "POST /impuestos/agregar",
+    "GET /imagenes/listar",
+    "POST /imagenes/agregar"
+  ]
+}

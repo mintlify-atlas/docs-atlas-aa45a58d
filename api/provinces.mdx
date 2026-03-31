@@ -1,0 +1,169 @@
+---
+title: "Provinces"
+description: "Endpoints for managing Provincia records, which group locations and carry a one-to-one provincial tax rate."
+---
+
+`Provincia` represents an Argentine province. Each province:
+
+- Has zero or more `Ubicacion` (location) records linked to it (one-to-many).
+- May have exactly one `ImpuestoProvincial` (provincial tax) record linked to it (one-to-one). The tax record is included in responses when it exists.
+
+---
+
+## List all provinces
+
+<br />
+
+**`GET /provincias/listar`**
+
+Returns all provinces, each including their associated tax record when one exists.
+
+```bash
+curl http://localhost:8080/provincias/listar
+```
+
+**Response `200 OK`**
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Buenos Aires",
+    "impuestoProvincial": { "id": 1, "porcentaje": 3.5 }
+  },
+  {
+    "id": 2,
+    "nombre": "Córdoba",
+    "impuestoProvincial": { "id": 2, "porcentaje": 2.0 }
+  },
+  {
+    "id": 3,
+    "nombre": "Santa Fe",
+    "impuestoProvincial": null
+  }
+]
+```
+
+---
+
+## Get province by ID
+
+<br />
+
+**`GET /provincias/buscar/{id}`**
+
+Returns a single province by its numeric ID.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the province to retrieve.
+</ParamField>
+
+```bash
+curl http://localhost:8080/provincias/buscar/1
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 1,
+  "nombre": "Buenos Aires",
+  "impuestoProvincial": { "id": 1, "porcentaje": 3.5 }
+}
+```
+
+---
+
+## Create a province
+
+<br />
+
+**`POST /provincias/agregar`**
+
+Creates a new province. To attach a tax rate, use the [Provincial taxes](/api/taxes) endpoint after creation.
+
+### Request body
+
+<ParamField body="nombre" type="string" required>
+  Name of the province. Cannot be blank.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/provincias/agregar \
+  -H "Content-Type: application/json" \
+  -d '{ "nombre": "Mendoza" }'
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 4,
+  "nombre": "Mendoza",
+  "impuestoProvincial": null
+}
+```
+
+### Response fields
+
+<ResponseField name="id" type="integer">
+  Auto-generated primary key.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Name of the province.
+</ResponseField>
+
+<ResponseField name="impuestoProvincial" type="object | null">
+  The associated tax record, or `null` if none has been created yet.
+  <Expandable title="impuestoProvincial fields">
+    <ResponseField name="id" type="integer">
+      Tax record ID. Always equal to the province ID due to the shared primary key (`@MapsId`).
+    </ResponseField>
+    <ResponseField name="porcentaje" type="number">
+      Provincial tax rate as a percentage (e.g. `3.5` means 3.5%).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Update a province
+
+<br />
+
+**`PUT /provincias/modificar`**
+
+Updates an existing province. Include `"id"` in the body to identify the record.
+
+```bash
+curl -X PUT http://localhost:8080/provincias/modificar \
+  -H "Content-Type: application/json" \
+  -d '{ "id": 4, "nombre": "Mendoza Province" }'
+```
+
+**Response `200 OK`** — the full updated province object.
+
+---
+
+## Delete a province
+
+<br />
+
+**`DELETE /provincias/eliminar/{id}`**
+
+Permanently deletes a province. The cascade setting on the `ImpuestoProvincial` relationship means that the associated tax record is also deleted automatically.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the province to delete.
+</ParamField>
+
+<Warning>
+  Deleting a province that is referenced by existing `Ubicacion` records will cascade and can affect those locations, and transitively the properties that reference them.
+</Warning>
+
+```bash
+curl -X DELETE http://localhost:8080/provincias/eliminar/4
+```
+
+**Response `204 No Content`** — empty body on success.

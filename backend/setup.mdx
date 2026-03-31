@@ -1,0 +1,78 @@
+---
+title: "Backend setup"
+description: "How to build and run the EGI-Properties Spring Boot backend locally."
+---
+
+## Prerequisites
+
+Before running the backend, make sure you have the following installed:
+
+- **Java 17+** — the project targets `java.version=17` in `pom.xml`
+- **Maven 3.9+** — the Maven wrapper (`mvnw`) is included, so a local install is optional
+- **MySQL 8+** — the default datasource expects a running instance on `localhost:3306`
+
+<Note>
+  Spring Boot DevTools is included as an optional `runtime` dependency, so the application automatically restarts when class files change on the classpath.
+</Note>
+
+## Setup flow
+
+<Steps>
+  <Step title="Clone the repository and navigate to the backend">
+    ```bash
+    git clone https://github.com/helheim01/EGI_-Inmobiliaria.git
+    cd EGI_-Inmobiliaria/Back
+    ```
+  </Step>
+
+  <Step title="Create the MySQL database">
+    ```sql
+    CREATE DATABASE egipropiedades
+      CHARACTER SET utf8mb4
+      COLLATE utf8mb4_unicode_ci;
+    ```
+
+    The database name must match the JDBC URL in `application.properties`. See the [Database](/backend/database) page for full schema details.
+  </Step>
+
+  <Step title="Configure credentials">
+    Edit `src/main/resources/application.properties` and set your MySQL username and password:
+
+    ```properties
+    spring.datasource.username=root
+    spring.datasource.password=your_password
+    ```
+
+    See the [Configuration](/backend/configuration) page for all available settings.
+  </Step>
+
+  <Step title="Run the application">
+    <CodeGroup>
+      ```bash Maven wrapper (dev)
+      ./mvnw spring-boot:run
+      ```
+
+      ```bash Build JAR then run
+      ./mvnw package
+      java -jar target/EGI-Properties-0.0.1-SNAPSHOT.jar
+      ```
+    </CodeGroup>
+
+    The API starts on port **8080** by default. You can override this with `server.port` in `application.properties`.
+  </Step>
+</Steps>
+
+## Key dependencies
+
+| Dependency | Purpose |
+|---|---|
+| `spring-boot-starter-web` | REST API layer |
+| `spring-boot-starter-data-jpa` | JPA/Hibernate ORM |
+| `spring-boot-starter-validation` | Bean Validation (`@NotBlank`, `@Positive`, etc.) |
+| `mysql-connector-j` | MySQL JDBC driver |
+| `spring-boot-devtools` | Hot reload in development |
+| `lombok` | Generates getters, setters, and constructors at compile time |
+
+<Info>
+  Lombok is excluded from the final JAR by the `spring-boot-maven-plugin` configuration — it is a compile-time-only tool. The annotation processor is wired via `maven-compiler-plugin` so no IDE plugin is strictly required to build.
+</Info>

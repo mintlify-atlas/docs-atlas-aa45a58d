@@ -1,0 +1,205 @@
+---
+title: "Locations"
+description: "Endpoints for managing ubicaciones — the municipality, neighbourhood, and province tuples referenced by properties."
+---
+
+A `Ubicacion` (location) combines a `municipio` (municipality), a `barrio` (neighbourhood), and a reference to a `Provincia` (province). Properties reference a location via a foreign key; deleting a location that has associated properties will cascade.
+
+---
+
+## List all locations
+
+<br />
+
+**`GET /ubicaciones/listar`**
+
+Returns all locations stored in the database.
+
+```bash
+curl http://localhost:8080/ubicaciones/listar
+```
+
+**Response `200 OK`**
+
+```json
+[
+  {
+    "id": 1,
+    "municipio": "Buenos Aires",
+    "barrio": "Palermo",
+    "provincia": {
+      "id": 1,
+      "nombre": "Buenos Aires",
+      "impuestoProvincial": { "id": 1, "porcentaje": 3.5 }
+    }
+  },
+  {
+    "id": 2,
+    "municipio": "Córdoba",
+    "barrio": "Nueva Córdoba",
+    "provincia": {
+      "id": 2,
+      "nombre": "Córdoba",
+      "impuestoProvincial": { "id": 2, "porcentaje": 2.0 }
+    }
+  }
+]
+```
+
+---
+
+## Get location by ID
+
+<br />
+
+**`GET /ubicaciones/buscar/{id}`**
+
+Returns a single location by its numeric ID.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the location to retrieve.
+</ParamField>
+
+```bash
+curl http://localhost:8080/ubicaciones/buscar/1
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 1,
+  "municipio": "Buenos Aires",
+  "barrio": "Palermo",
+  "provincia": {
+    "id": 1,
+    "nombre": "Buenos Aires",
+    "impuestoProvincial": { "id": 1, "porcentaje": 3.5 }
+  }
+}
+```
+
+---
+
+## Create a location
+
+<br />
+
+**`POST /ubicaciones/agregar`**
+
+Creates a new location.
+
+### Request body
+
+<ParamField body="municipio" type="string" required>
+  Name of the municipality. Cannot be blank.
+</ParamField>
+
+<ParamField body="barrio" type="string" required>
+  Name of the neighbourhood. Cannot be blank.
+</ParamField>
+
+<ParamField body="provincia" type="object" required>
+  Province reference. Pass an object with the `id` of an existing `Provincia`.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/ubicaciones/agregar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "municipio": "Rosario",
+    "barrio": "Centro",
+    "provincia": { "id": 3 }
+  }'
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "id": 8,
+  "municipio": "Rosario",
+  "barrio": "Centro",
+  "provincia": {
+    "id": 3,
+    "nombre": "Santa Fe",
+    "impuestoProvincial": { "id": 3, "porcentaje": 2.5 }
+  }
+}
+```
+
+### Response fields
+
+<ResponseField name="id" type="integer">
+  Auto-generated primary key.
+</ResponseField>
+
+<ResponseField name="municipio" type="string">
+  Municipality name.
+</ResponseField>
+
+<ResponseField name="barrio" type="string">
+  Neighbourhood name.
+</ResponseField>
+
+<ResponseField name="provincia" type="object">
+  The associated province.
+  <Expandable title="provincia fields">
+    <ResponseField name="id" type="integer">Province ID.</ResponseField>
+    <ResponseField name="nombre" type="string">Province name.</ResponseField>
+    <ResponseField name="impuestoProvincial" type="object">
+      The associated provincial tax record, if one exists.
+      <Expandable title="impuestoProvincial fields">
+        <ResponseField name="id" type="integer">Tax record ID (same as province ID).</ResponseField>
+        <ResponseField name="porcentaje" type="number">Tax rate as a percentage (e.g. `3.5` means 3.5%).</ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Update a location
+
+<br />
+
+**`PUT /ubicaciones/modificar`**
+
+Updates an existing location. Include `"id"` in the body to identify the record. All fields are replaced.
+
+```bash
+curl -X PUT http://localhost:8080/ubicaciones/modificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": 8,
+    "municipio": "Rosario",
+    "barrio": "Fisherton",
+    "provincia": { "id": 3 }
+  }'
+```
+
+**Response `200 OK`** — the full updated location object.
+
+---
+
+## Delete a location
+
+<br />
+
+**`DELETE /ubicaciones/eliminar/{id}`**
+
+Permanently deletes a location.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the location to delete.
+</ParamField>
+
+<Warning>
+  Locations are referenced by properties via a foreign key. Deleting a location that has associated properties will cascade and affect those properties.
+</Warning>
+
+```bash
+curl -X DELETE http://localhost:8080/ubicaciones/eliminar/8
+```
+
+**Response `204 No Content`** — empty body on success.

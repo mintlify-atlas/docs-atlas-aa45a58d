@@ -1,0 +1,218 @@
+---
+title: "Property images"
+description: "Endpoints for managing ImagenPropiedad — ordered image URLs that belong to a property."
+---
+
+`ImagenPropiedad` records store a URL and an optional display-order index. Each image belongs to exactly one `Propiedad`. The `propiedad` back-reference is suppressed in individual image responses (via `@JsonBackReference`) to avoid circular serialisation; the images are instead embedded in the property object.
+
+<Tip>
+  Images are always returned in ascending `orden` order when retrieved as part of a property (`@OrderBy("orden ASC")`). Assign `orden` values intentionally (e.g. `1`, `2`, `3`) so the gallery renders in the expected sequence.
+</Tip>
+
+---
+
+## List all images
+
+<br />
+
+**`GET /imagenes/listar`**
+
+Returns all image records across all properties.
+
+```bash
+curl http://localhost:8080/imagenes/listar
+```
+
+**Response `200 OK`**
+
+```json
+[
+  { "id": 1, "urlImagen": "https://cdn.example.com/img/casa-norte-1.jpg", "orden": 1 },
+  { "id": 2, "urlImagen": "https://cdn.example.com/img/casa-norte-2.jpg", "orden": 2 },
+  { "id": 3, "urlImagen": "https://cdn.example.com/img/depto-recoleta-1.jpg", "orden": 1 }
+]
+```
+
+---
+
+## Get image by ID
+
+<br />
+
+**`GET /imagenes/buscar/{id}`**
+
+Returns a single image record by its numeric ID.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the image to retrieve.
+</ParamField>
+
+```bash
+curl http://localhost:8080/imagenes/buscar/1
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 1, "urlImagen": "https://cdn.example.com/img/casa-norte-1.jpg", "orden": 1 }
+```
+
+---
+
+## Create an image
+
+<br />
+
+**`POST /imagenes/agregar`**
+
+Creates a single image record and associates it with a property.
+
+### Request body
+
+<ParamField body="urlImagen" type="string" required>
+  Publicly accessible URL pointing to the image. Maximum 255 characters. Cannot be blank.
+</ParamField>
+
+<ParamField body="orden" type="integer">
+  Display order index. Images are retrieved sorted by this value ascending. If omitted, the image has no guaranteed position.
+</ParamField>
+
+<ParamField body="propiedad" type="object" required>
+  Property reference. Pass an object containing the `id` of an existing `Propiedad`.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/imagenes/agregar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "urlImagen": "https://cdn.example.com/img/casa-norte-3.jpg",
+    "orden": 3,
+    "propiedad": { "id": 1 }
+  }'
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 4, "urlImagen": "https://cdn.example.com/img/casa-norte-3.jpg", "orden": 3 }
+```
+
+### Response fields
+
+<ResponseField name="id" type="integer">
+  Auto-generated primary key.
+</ResponseField>
+
+<ResponseField name="urlImagen" type="string">
+  Publicly accessible URL of the image.
+</ResponseField>
+
+<ResponseField name="orden" type="integer">
+  Display order index used when rendering a property's image gallery.
+</ResponseField>
+
+---
+
+## Update an image
+
+<br />
+
+**`PUT /imagenes/modificar`**
+
+Updates an existing image record. Include `"id"` in the body to identify the record. You can update the URL, the order, or both.
+
+```bash
+curl -X PUT http://localhost:8080/imagenes/modificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": 4,
+    "urlImagen": "https://cdn.example.com/img/casa-norte-3-v2.jpg",
+    "orden": 3,
+    "propiedad": { "id": 1 }
+  }'
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 4, "urlImagen": "https://cdn.example.com/img/casa-norte-3-v2.jpg", "orden": 3 }
+```
+
+---
+
+## Delete an image
+
+<br />
+
+**`DELETE /imagenes/eliminar/{id}`**
+
+Permanently deletes a single image record.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the image to delete.
+</ParamField>
+
+```bash
+curl -X DELETE http://localhost:8080/imagenes/eliminar/4
+```
+
+**Response `204 No Content`** — empty body on success.
+
+---
+
+## Add multiple images to a property (convenience endpoint)
+
+<br />
+
+**`POST /propiedades/{id}/imagenes/agregar`**
+
+This endpoint lives on the Properties controller and allows you to append a batch of images to a property in a single request. It is documented here for completeness because it operates on `ImagenPropiedad` objects.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the property that will own the images.
+</ParamField>
+
+### Request body
+
+An array of image objects. The `propiedad` backreference is set automatically by the backend; do not include it.
+
+<ParamField body="[].urlImagen" type="string" required>
+  Publicly accessible URL of the image. Maximum 255 characters.
+</ParamField>
+
+<ParamField body="[].orden" type="integer">
+  Display order index. Assign sequential integers to control gallery ordering.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/propiedades/1/imagenes/agregar \
+  -H "Content-Type: application/json" \
+  -d '[
+    { "urlImagen": "https://cdn.example.com/img/casa-norte-4.jpg", "orden": 4 },
+    { "urlImagen": "https://cdn.example.com/img/casa-norte-5.jpg", "orden": 5 }
+  ]'
+```
+
+**Response `200 OK`** — the full updated `Propiedad` object, with the `imagenes` array reflecting all images now attached to the property (sorted by `orden ASC`).
+
+```json
+{
+  "id": 1,
+  "nombre": "Casa en Palermo",
+  "descripcion": "Amplia casa con jardín en el barrio de Palermo.",
+  "precioBase": 250000.0,
+  "moneda": "USD",
+  "superficieM2": 180.0,
+  "ambientes": 4,
+  "fechaPublicacion": "2026-03-15T10:30:00",
+  "ubicacion": { "id": 3, "municipio": "Buenos Aires", "barrio": "Palermo" },
+  "tipoPropiedad": { "id": 1, "nombre": "Casa" },
+  "imagenes": [
+    { "id": 1, "urlImagen": "https://cdn.example.com/img/casa-norte-1.jpg", "orden": 1 },
+    { "id": 2, "urlImagen": "https://cdn.example.com/img/casa-norte-2.jpg", "orden": 2 },
+    { "id": 3, "urlImagen": "https://cdn.example.com/img/casa-norte-3.jpg", "orden": 3 },
+    { "id": 4, "urlImagen": "https://cdn.example.com/img/casa-norte-4.jpg", "orden": 4 },
+    { "id": 5, "urlImagen": "https://cdn.example.com/img/casa-norte-5.jpg", "orden": 5 }
+  ]
+}
+```

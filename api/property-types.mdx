@@ -1,0 +1,119 @@
+---
+title: "Property types"
+description: "Endpoints for managing the TipoPropiedad lookup table used to categorise properties."
+---
+
+`TipoPropiedad` is a simple lookup table. Each record has an auto-generated `id` and a `nombre` (name, e.g. *Casa*, *Departamento*, *Local comercial*). Properties reference a type via a foreign key.
+
+<Note>
+  There is no `GET /tipopropiedades/buscar/{id}` endpoint. To retrieve a specific type, use the list endpoint and filter client-side, or read it from the property object that references it.
+</Note>
+
+---
+
+## List all property types
+
+<br />
+
+**`GET /tipopropiedades/listar`**
+
+Returns all property types.
+
+```bash
+curl http://localhost:8080/tipopropiedades/listar
+```
+
+**Response `200 OK`**
+
+```json
+[
+  { "id": 1, "nombre": "Casa" },
+  { "id": 2, "nombre": "Departamento" },
+  { "id": 3, "nombre": "Local comercial" },
+  { "id": 4, "nombre": "Terreno" }
+]
+```
+
+---
+
+## Create a property type
+
+<br />
+
+**`POST /tipopropiedades/agregar`**
+
+Creates a new property type.
+
+### Request body
+
+<ParamField body="nombre" type="string" required>
+  Name of the property type. Cannot be blank.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/tipopropiedades/agregar \
+  -H "Content-Type: application/json" \
+  -d '{ "nombre": "PH" }'
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 5, "nombre": "PH" }
+```
+
+### Response fields
+
+<ResponseField name="id" type="integer">
+  Auto-generated primary key.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Name of the property type.
+</ResponseField>
+
+---
+
+## Update a property type
+
+<br />
+
+**`PUT /tipopropiedades/modificar`**
+
+Updates an existing property type. Include `"id"` in the body to identify the record.
+
+```bash
+curl -X PUT http://localhost:8080/tipopropiedades/modificar \
+  -H "Content-Type: application/json" \
+  -d '{ "id": 5, "nombre": "PH (Planta Horizontal)" }'
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 5, "nombre": "PH (Planta Horizontal)" }
+```
+
+---
+
+## Delete a property type
+
+<br />
+
+**`DELETE /tipopropiedades/eliminar/{id}`**
+
+Permanently deletes a property type.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the property type to delete.
+</ParamField>
+
+<Warning>
+  Deleting a property type that is referenced by existing properties will fail at the database level due to the foreign-key constraint. Remove or reassign all properties of that type before deleting it.
+</Warning>
+
+```bash
+curl -X DELETE http://localhost:8080/tipopropiedades/eliminar/5
+```
+
+**Response `204 No Content`** — empty body on success.

@@ -1,0 +1,73 @@
+---
+title: "Database"
+description: "MySQL schema, entity relationships, and data model for EGI-Properties."
+---
+
+## Connection
+
+- **Database name:** `egipropiedades`
+- **JDBC URL:** `jdbc:mysql://localhost:3306/egipropiedades?user=root`
+- **Driver:** `com.mysql.cj.jdbc.Driver`
+
+To create the database manually:
+
+```sql
+CREATE DATABASE egipropiedades
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+```
+
+<Note>
+  `spring.jpa.hibernate.ddl-auto` is set to `update`, which means Hibernate automatically creates or alters tables to match the entity definitions on startup. You do not need to run any migration scripts during development. For production, consider switching to `validate` or using a dedicated migration tool such as Flyway.
+</Note>
+
+## Tables
+
+| Table (`@Table` name) | JPA entity | Description |
+|---|---|---|
+| `Propiedad` | `Propiedad` | Core listing record |
+| `Ubicacion` | `Ubicacion` | Neighbourhood and municipality |
+| `Provincia` | `Provincia` | Argentine province |
+| `impuestoProvincial` | `ImpuestoProvincial` | Provincial tax rate (%) |
+| `TipoPropiedad` | `TipoPropiedad` | Property category (e.g. Casa) |
+| `ImagenPropiedad` | `ImagenPropiedad` | Image URLs linked to a listing |
+
+## Entity relationships
+
+```
+Propiedad (N:1) ──► Ubicacion (N:1) ──► Provincia (1:1) ──► ImpuestoProvincial
+Propiedad (N:1) ──► TipoPropiedad
+Propiedad (1:N) ──► ImagenPropiedad
+```
+
+- A **Propiedad** belongs to one **Ubicacion** (neighbourhood + municipality).
+- A **Ubicacion** belongs to one **Provincia**.
+- Each **Provincia** has at most one **ImpuestoProvincial** record (the provincial tax percentage).
+- A **Propiedad** has one **TipoPropiedad** (property type).
+- A **Propiedad** can have many **ImagenPropiedad** records. Images are ordered by the `orden` column and are cascade-deleted when the parent listing is removed.
+
+## Propiedad fields
+
+| Column | Java field | Type | Constraints |
+|---|---|---|---|
+| `id_propiedad` | `id` | `Integer` | Primary key, auto-increment |
+| `nombre_propiedad` | `nombre` | `String` | Not null, not blank |
+| `descripcion_propiedad` | `descripcion` | `String` | Not null, not blank |
+| `precio_base` | `precioBase` | `Double` | Not null, positive |
+| `moneda` | `moneda` | `Moneda` enum | `ARS` or `USD`, stored as string, max 3 chars |
+| `superficie_m2` | `superficieM2` | `Double` | Not null, positive |
+| `ambientes` | `ambientes` | `Integer` | Not null, minimum 1 |
+| `fecha_publicacion` | `fechaPublicacion` | `LocalDateTime` | Set automatically on `@PrePersist`, not updatable |
+| `id_ubicacion` (FK) | `ubicacion` | `Ubicacion` | Not null, lazy-loaded |
+| `id_tipopropiedad` (FK) | `tipoPropiedad` | `TipoPropiedad` | Not null, lazy-loaded |
+
+## SQL logging
+
+Setting `spring.jpa.show-sql=true` in `application.properties` prints every generated SQL statement to the console. Combined with `spring.jpa.properties.hibernate.format_sql=true`, the output is human-readable:
+
+```properties
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+```
+
+Disable both properties in production to avoid leaking query details to logs.

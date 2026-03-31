@@ -1,0 +1,149 @@
+---
+title: "Provincial taxes"
+description: "Endpoints for managing ImpuestoProvincial — the one-to-one tax rate record associated with each province."
+---
+
+`ImpuestoProvincial` stores the provincial tax rate as a percentage. It has a **shared primary key** with its parent `Provincia`: the `id` of a tax record is always equal to the `id` of the province it belongs to.
+
+<Note>
+  The tax record's primary key is derived from the associated province using JPA's `@MapsId` annotation. This means you cannot create a tax record without first creating the province, and you identify a tax record by its province ID. There can be at most one tax record per province.
+</Note>
+
+---
+
+## List all tax records
+
+<br />
+
+**`GET /impuestos/listar`**
+
+Returns all provincial tax records. The `provincia` back-reference is suppressed in the response (via `@JsonBackReference`) to avoid circular serialisation.
+
+```bash
+curl http://localhost:8080/impuestos/listar
+```
+
+**Response `200 OK`**
+
+```json
+[
+  { "id": 1, "porcentaje": 3.5 },
+  { "id": 2, "porcentaje": 2.0 },
+  { "id": 3, "porcentaje": 2.5 }
+]
+```
+
+---
+
+## Get tax record by ID
+
+<br />
+
+**`GET /impuestos/buscar/{id}`**
+
+Returns a single tax record. The `id` is the same as the province ID.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the tax record to retrieve. Equals the parent province's ID.
+</ParamField>
+
+```bash
+curl http://localhost:8080/impuestos/buscar/1
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 1, "porcentaje": 3.5 }
+```
+
+---
+
+## Create a tax record
+
+<br />
+
+**`POST /impuestos/agregar`**
+
+Creates a new provincial tax record. You must provide the `provincia` object with an existing province ID. The tax record will inherit that province's ID as its own primary key.
+
+### Request body
+
+<ParamField body="provincia" type="object" required>
+  Province reference. Pass an object containing the `id` of an existing `Provincia`. The tax record's own `id` will be set to this value.
+</ParamField>
+
+<ParamField body="porcentaje" type="number" required>
+  Tax rate as a percentage. Must be `0.0` or greater. For example, `3.5` represents 3.5%.
+</ParamField>
+
+```bash
+curl -X POST http://localhost:8080/impuestos/agregar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "provincia": { "id": 4 },
+    "porcentaje": 1.75
+  }'
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 4, "porcentaje": 1.75 }
+```
+
+### Response fields
+
+<ResponseField name="id" type="integer">
+  Primary key of the tax record. Always equal to the parent province's ID.
+</ResponseField>
+
+<ResponseField name="porcentaje" type="number">
+  Provincial tax rate as a percentage.
+</ResponseField>
+
+---
+
+## Update a tax record
+
+<br />
+
+**`PUT /impuestos/modificar`**
+
+Updates an existing tax record. Include `"id"` in the body to identify the record, along with the `provincia` reference and the new `porcentaje`.
+
+```bash
+curl -X PUT http://localhost:8080/impuestos/modificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": 4,
+    "provincia": { "id": 4 },
+    "porcentaje": 2.25
+  }'
+```
+
+**Response `200 OK`**
+
+```json
+{ "id": 4, "porcentaje": 2.25 }
+```
+
+---
+
+## Delete a tax record
+
+<br />
+
+**`DELETE /impuestos/eliminar/{id}`**
+
+Permanently deletes a provincial tax record. The parent province is **not** deleted.
+
+<ParamField path="id" type="integer" required>
+  The numeric ID of the tax record to delete. Equals the parent province's ID.
+</ParamField>
+
+```bash
+curl -X DELETE http://localhost:8080/impuestos/eliminar/4
+```
+
+**Response `204 No Content`** — empty body on success.
